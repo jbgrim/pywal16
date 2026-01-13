@@ -31,7 +31,7 @@ def imagemagick(color_count, img, magick_command):
     except subprocess.CalledProcessError as Err:
         logging.error("Imagemagick error: %s", Err)
         logging.error(
-            "IM 7 disables stdout by default, check the wiki for the fix."
+            "IM 7 disables stdout by default, check the manual or wiki to fix."
         )
         sys.exit(1)
     return output
@@ -59,8 +59,9 @@ def try_gen_in_range(img, magick_command):
 
         if i == 19:
             logging.error("Imagemagick couldn't generate a suitable palette.")
-            sys.exit(1)
-
+            logging.warning("will try to do palette concatenation, good results not guaranteed!")
+            while not len(raw_colors) > 16:
+                raw_colors = raw_colors + raw_colors
         else:
             logging.warning("Imagemagick couldn't generate a palette.")
             logging.warning("Trying a larger palette size %s", 16 + i)
@@ -73,16 +74,22 @@ def gen_colors(img):
     magick_command = has_im()
 
     raw_colors = try_gen_in_range(img, magick_command)
+    pattern = re.compile('#[A-Z0-9]{6}')
+    match = None
 
     try:
-        out = [re.search("#.{6}", str(col)).group(0) for col in raw_colors[1:]]
+        out = [
+            match.group() for col in raw_colors
+            if (match := pattern.search(str(col)))
+        ]
     except AttributeError:
         if magick_command == ["magick", "convert"]:
             logging.warning("magick convert failed, using only magick")
             magick_command = ["magick"]
             raw_colors = try_gen_in_range(img, magick_command)
             out = [
-                re.search("#.{6}", str(col)).group(0) for col in raw_colors[1:]
+                match.group() for col in raw_colors
+                if (match := pattern.search(str(col)))
             ]
 
     return out
