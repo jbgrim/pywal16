@@ -237,13 +237,9 @@ def ensure_contrast(colors, contrast, light, image):
     # dark or light theme
     try:
         if light:
-            luminance_desired = (background_luminance + 0.05) / float(
-                contrast
-            ) - 0.05
+            luminance_desired = (background_luminance + 0.05) / float(contrast) - 0.05
         else:
-            luminance_desired = (background_luminance + 0.05) * float(
-                contrast
-            ) - 0.05
+            luminance_desired = (background_luminance + 0.05) * float(contrast) - 0.05
     except ValueError:
         logging.error("ensure_contrast(): Contrast valued could not be parsed")
         return colors
@@ -282,30 +278,21 @@ def ensure_contrast(colors, contrast, light, image):
             not light
             and util.Color(
                 util.rgb_to_hex(
-                    [
-                        int(channel * 255)
-                        for channel in colorsys.hsv_to_rgb(h, s, 1)
-                    ]
+                    [int(channel * 255) for channel in colorsys.hsv_to_rgb(h, s, 1)]
                 )
             ).w3_luminance
             >= luminance_desired
         ):
-            colors[index] = binary_luminance_adjust(
-                luminance_desired, h, s, s, v, 1
-            )
+            colors[index] = binary_luminance_adjust(luminance_desired, h, s, s, v, 1)
         # If the color is to be lighter than background and increasing value
         # to 1 doesn't produce the desired luminance, additionally decrease
         # saturation
         elif not light:
-            colors[index] = binary_luminance_adjust(
-                luminance_desired, h, 0, s, 1, 1
-            )
+            colors[index] = binary_luminance_adjust(luminance_desired, h, 0, s, 1, 1)
         # If the color is to be darker than background, produce desired
         # luminance by decreasing value, and raising saturation
         else:
-            colors[index] = binary_luminance_adjust(
-                luminance_desired, h, s, 1, 0, v
-            )
+            colors[index] = binary_luminance_adjust(luminance_desired, h, s, 1, 0, v)
 
     return colors
 
@@ -326,10 +313,7 @@ def binary_luminance_adjust(
         if (
             util.Color(
                 util.rgb_to_hex(
-                    [
-                        int(channel * 255)
-                        for channel in colorsys.hsv_to_rgb(hue, s, v)
-                    ]
+                    [int(channel * 255) for channel in colorsys.hsv_to_rgb(hue, s, v)]
                 )
             ).w3_luminance
             >= luminance_desired
@@ -478,14 +462,10 @@ def get(
 
     # home_dylan_img_jpg_backend_1.2.2.json
     if not contrast or contrast == "":
-        cache_name = cache_fname(
-            img, backend, light, cache_dir, sat,
-            c16=cols16
-        )
+        cache_name = cache_fname(img, backend, light, cache_dir, sat, c16=cols16)
     else:
         cache_name = cache_fname(
-            img, backend, light, cache_dir, sat,
-            c16=cols16, cst=float(contrast)
+            img, backend, light, cache_dir, sat, c16=cols16, cst=float(contrast)
         )
 
     cache_file = os.path.join(*cache_name)
@@ -518,6 +498,20 @@ def get(
         colors = ensure_contrast(colors, contrast, light, img)
 
         colors = colors_to_dict(colors, img)
+
+        colors["bg1"] = util.darken_color_const(colors["special"]["background"], 5)
+        colors["bg2"] = util.blend_color(
+            colors["colors"]["color5"], colors["special"]["background"], 0.8
+        )
+        colors["bg3"] = util.blend_color(
+            colors["special"]["foreground"], colors["special"]["background"], 0.05
+        )
+        colors["bg4"] = util.blend_color(
+            colors["special"]["foreground"], colors["special"]["background"], 0.1
+        )
+        colors["bg5"] = util.blend_color(
+            colors["special"]["foreground"], colors["special"]["background"], 0.15
+        )
 
         util.save_file_json(colors, cache_file)
         logging.info("Generation complete.")
